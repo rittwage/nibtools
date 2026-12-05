@@ -392,7 +392,8 @@ void adjust_target(CBM_FILE fd)
 	printf("Testing track capacity/motor speed\n");
 	printf("----------------------------------\n");
 
-	for (i = 0; i <= 3; i++)
+	//for (i = 0; i <= 3; i++)
+	i=0; /* it's not needed to test every speed */
 	{
 		cap_high[i] = 0;
 		cap_low[i] = 0xffff;

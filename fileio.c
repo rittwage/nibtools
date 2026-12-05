@@ -129,9 +129,17 @@ void parseargs(char *argv[])
 					presync = 1;
 					break;
 
+				case 'b':
+				 	/* turn off reduction for track 36, track 36 is density 2 */
+					printf("RADWAR/BETASKIP V1\n");
+					printf("Tracks still must be skew aligned!\n");
+					reduce_map[36] = REDUCE_NONE;
+					align_map[36] = ALIGN_AUTOGAP;
+					track_density[36*2] = (BYTE)2;
+					break;
+
 				case 'g':
-				case 'm':
-					printf("SecuriSpeed/Early Rainbow Arts\n"); /* turn off reduction for track > 36 */
+					printf("SecuriSpeed\n"); /* turn off reduction for track > 36 */
 					for(count = 36; count <= MAX_TRACKS_1541+1; count ++)
 					{
 						reduce_map[count] = REDUCE_NONE;
@@ -338,21 +346,6 @@ void parseargs(char *argv[])
 		case 'b':
 			// custom fillbyte
 			printf("* Custom fillbyte: ");
-			//if ((*argv)[2] == '0')
-			//{
-			//	printf("$00\n");
-			//	fillbyte = 0x00;
-			//}
-			//if ((*argv)[2] == '5')
-			//{
-			//	printf("$55\n");
-			//	fillbyte = 0x55;
-			//}
-			//if ((*argv)[2] == 'f')
-			//{
-			//	printf("$ff\n");
-			//	fillbyte = 0xff;
-			//}
 			if ((*argv)[2] == 'a')
 			{
 				/* adaptive */
@@ -438,7 +431,9 @@ int read_nib(BYTE *file_buffer, int file_buffer_size, BYTE *track_buffer, BYTE *
 	while(file_buffer[0x10+h_index])
 	{
 		track = file_buffer[0x10+h_index];
-		track_density[track] = (BYTE)(file_buffer[0x10 + h_index + 1]);
+		if(track_density[track] == 0xff) track_density[track] = (BYTE)(file_buffer[0x10 + h_index + 1]);
+		else printf("Protection handler density override %d:%d\n",track/2,track_density[track]);
+
 		track_density[track] %= BM_MATCH;  	 /* discard unused BM_MATCH mark */
 
 		memcpy(track_buffer + (track * NIB_TRACK_LENGTH),
@@ -518,7 +513,9 @@ int read_nb2(char *filename, BYTE *track_buffer, BYTE *track_density, size_t *tr
 	for (track = 2; track <= end_track; track += temp_track_inc)
 	{
 		/* get density from header or use default */
-		track_density[track] = (BYTE)(header[0x10 + (header_entry * 2) + 1]);
+		if(track_density[track] == 0xff) track_density[track] = (BYTE)(header[0x10 + (header_entry * 2) + 1]);
+		else printf("Protection handler density override %d:%d\n",track/2,track_density[track]);
+
 		header_entry++;
 
 		best_pass = 0;
@@ -616,12 +613,12 @@ int read_g64(char *filename, BYTE *track_buffer, BYTE *track_density, size_t *tr
 	{
 		printf("\nExtended SPS G64 detected\n");
 		headersize=0x7f0;
-		if(!sync_align_buffer) sync_align_buffer=1;
-		else
-		{
-			sync_align_buffer=0;
-			printf("SPS file, but sync align was disabled by switch\n");
-		}
+		//if(!sync_align_buffer) sync_align_buffer=1;
+		//else
+		//{
+		//	sync_align_buffer=0;
+		//	printf("SPS file, but sync align was disabled by switch\n");
+		//}
 	}
 	else
 		headersize=0x2ac;
@@ -656,7 +653,8 @@ int read_g64(char *filename, BYTE *track_buffer, BYTE *track_density, size_t *tr
 		}
 
 		/* get density from header */
-		track_density[track] = header[0x15c + pointer];
+		if(track_density[track] == 0xff) track_density[track] = header[0x15c + pointer];
+		else printf("Protection handler density override %d:%d\n",track/2,track_density[track]);
 
 		fseek(fpin, pointer2, SEEK_SET);
 		//printf("\nDEBUG: filepointer=%d\n",pointer2);

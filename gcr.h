@@ -125,6 +125,7 @@ extern BYTE sector_gap_length[];
 extern BYTE speed_map[];
 extern BYTE align_map[];
 extern BYTE reduce_map[];
+extern BYTE track_density[];
 extern size_t capacity[];
 extern size_t capacity_min[];
 extern size_t capacity_max[];\

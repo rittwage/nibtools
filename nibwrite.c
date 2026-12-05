@@ -115,6 +115,7 @@ main(int argc, char *argv[])
 	memset(compressed_buffer, 0x00, sizeof(compressed_buffer));
 	memset(file_buffer, 0x00, sizeof(file_buffer));
 	memset(track_buffer, 0x00, sizeof(track_buffer));
+	memset(track_density, 0xff, sizeof(track_density));
 
 	/* default is to reduce sync */
 	memset(reduce_map, REDUCE_SYNC, MAX_TRACKS_1541+1);

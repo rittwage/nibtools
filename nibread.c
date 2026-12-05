@@ -98,6 +98,7 @@ main(int argc, char *argv[])
 	memset(compressed_buffer, 0x00, sizeof(compressed_buffer));
 	memset(file_buffer, 0x00, sizeof(file_buffer));
 	memset(track_buffer, 0x00, sizeof(track_buffer));
+	memset(track_density, 0xff, sizeof(track_density));
 
 #ifdef DJGPP
 	fd = 1;
