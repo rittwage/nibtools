@@ -132,6 +132,7 @@ extern size_t capacity_max[];\
 extern int gap_match_length;
 extern int cap_min_ignore;
 extern int verbose;
+extern int force_density;
 
 /* enums */
 extern char alignments[][20];

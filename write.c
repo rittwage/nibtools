@@ -393,7 +393,7 @@ void adjust_target(CBM_FILE fd)
 	printf("----------------------------------\n");
 
 	//for (i = 0; i <= 3; i++)
-	i=0; /* it's not needed to test every speed */
+	i=3; /* it's not needed to test every speed */
 	{
 		cap_high[i] = 0;
 		cap_low[i] = 0xffff;

@@ -48,6 +48,11 @@ void parseargs(char *argv[])
 			printf("* Write tracks backwards\n");
 			break;
 
+		case 'd':
+			force_density = 1;
+			printf("* Forcing default density\n");
+			break;
+
 		case 'P':
 			printf("* Skip 1571 SRQ Support (Use parallel always)\n");
 			override_srq = 1;
@@ -132,7 +137,6 @@ void parseargs(char *argv[])
 				case 'b':
 				 	/* turn off reduction for track 36, track 36 is density 2 */
 					printf("RADWAR/BETASKIP V1\n");
-					printf("Tracks still must be skew aligned!\n");
 					reduce_map[36] = REDUCE_NONE;
 					align_map[36] = ALIGN_AUTOGAP;
 					track_density[36*2] = (BYTE)2;
@@ -431,8 +435,14 @@ int read_nib(BYTE *file_buffer, int file_buffer_size, BYTE *track_buffer, BYTE *
 	while(file_buffer[0x10+h_index])
 	{
 		track = file_buffer[0x10+h_index];
-		if(track_density[track] == 0xff) track_density[track] = (BYTE)(file_buffer[0x10 + h_index + 1]);
-		else printf("Protection handler density override %d:%d\n",track/2,track_density[track]);
+
+
+		if(track_density[track] == 0xff)
+		{
+			if(force_density) track_density[track]=speed_map[track/2];
+			else track_density[track] = (BYTE)(file_buffer[0x10 + h_index + 1]);
+		}
+		else printf("Density override %d:%d\n",track/2,track_density[track]);
 
 		track_density[track] %= BM_MATCH;  	 /* discard unused BM_MATCH mark */
 
@@ -513,8 +523,12 @@ int read_nb2(char *filename, BYTE *track_buffer, BYTE *track_density, size_t *tr
 	for (track = 2; track <= end_track; track += temp_track_inc)
 	{
 		/* get density from header or use default */
-		if(track_density[track] == 0xff) track_density[track] = (BYTE)(header[0x10 + (header_entry * 2) + 1]);
-		else printf("Protection handler density override %d:%d\n",track/2,track_density[track]);
+		if(track_density[track] == 0xff)
+		{
+			if(force_density) track_density[track]=speed_map[track/2];
+			else track_density[track] = (BYTE)(header[0x10 + (header_entry * 2) + 1]);
+		}
+		else printf("Density override %d:%d\n",track/2,track_density[track]);
 
 		header_entry++;
 
@@ -653,8 +667,12 @@ int read_g64(char *filename, BYTE *track_buffer, BYTE *track_density, size_t *tr
 		}
 
 		/* get density from header */
-		if(track_density[track] == 0xff) track_density[track] = header[0x15c + pointer];
-		else printf("Protection handler density override %d:%d\n",track/2,track_density[track]);
+		if(track_density[track] == 0xff)
+		{
+			if(force_density) track_density[track]=speed_map[track/2];
+			else track_density[track] = header[0x15c + pointer];
+		}
+		else printf("Density override %d:%d\n",track/2,track_density[track]);
 
 		fseek(fpin, pointer2, SEEK_SET);
 		//printf("\nDEBUG: filepointer=%d\n",pointer2);

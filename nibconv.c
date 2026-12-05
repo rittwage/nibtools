@@ -56,6 +56,7 @@ int old_g64=0;
 int read_killer=1;
 int backwards=0;
 int nb2cycle=0;
+int force_density=0;
 
 int ARCH_MAINDECL
 main(int argc, char **argv)

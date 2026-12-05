@@ -79,6 +79,7 @@ int old_g64=0;
 int read_killer=1;
 int backwards=0;
 int nb2cycle=0;
+int force_density=0;
 
 unsigned char md5_hash_result[16];
 unsigned char md5_dir_hash_result[16];

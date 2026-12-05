@@ -69,6 +69,7 @@ int read_killer=1;
 int extended_parallel_test=0;
 int backwards=0;
 int nb2cycle=0;
+int force_density=0;
 
 CBM_FILE fd;
 FILE *fplog;
