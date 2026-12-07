@@ -132,16 +132,19 @@ master_disk(CBM_FILE fd, BYTE *track_buffer, BYTE *track_density, size_t *track_
 
 	for (track=backwards?end_track:start_track; backwards?(track>=start_track):(track<=end_track); backwards?(track-=track_inc):(track+=track_inc))
 	{
-		/* double-check our sync-flag assumptions and process track for remaster */
-		track_density[track] =
+		if(track_density[track] != 0xff)
+		{
+			/* double-check our sync-flag assumptions and process track for remaster */
+			track_density[track] =
 			check_sync_flags(track_buffer + (track * NIB_TRACK_LENGTH), track_density[track], track_length[track]);
 
-		/* engineer killer track */
-		if(track_density[track] & BM_FF_TRACK)
-		{
-				fill_track(fd, track, 0xFF);
-				printf("\n%4.1f: KILLED!",  (float) track / 2);
-				continue;
+			/* engineer killer track */
+			if(track_density[track] & BM_FF_TRACK)
+			{
+					fill_track(fd, track, 0xFF);
+					printf("\n%4.1f: KILLED!",  (float) track / 2);
+					continue;
+			}
 		}
 
 		/* zero out empty tracks entirely */
@@ -379,7 +382,7 @@ void speed_adjust(CBM_FILE fd)
 
 }
 
-/* This routine measures track capacity at all densities */
+/* This routine measures track capacity */
 void adjust_target(CBM_FILE fd)
 {
 	int i=3, j=0;
@@ -389,11 +392,11 @@ void adjust_target(CBM_FILE fd)
 	int capacity_margin = 0;
 	BYTE track_dens[4] = { 32*2, 27*2, 21*2, 10*2 };
 
-	printf("Testing track capacity/motor speed\n");
-	printf("----------------------------------\n");
+	//printf("Testing track capacity/motor speed\n");
+	//printf("----------------------------------\n");
 
 	//for (i = 0; i <= 3; i++)
-	i=3; /* it's not needed to test every speed */
+	i=3;
 	{
 		cap_high[i] = 0;
 		cap_low[i] = 0xffff;
@@ -405,7 +408,7 @@ void adjust_target(CBM_FILE fd)
 
 		set_bitrate(fd, (BYTE)i);
 
-		printf("%d: ", i);
+		//printf("%d: ", i);
 
 		for(j = 0, run_total = 0; j < DENSITY_SAMPLES; j++)
 		{
@@ -424,31 +427,32 @@ void adjust_target(CBM_FILE fd)
 		switch(i)
 		{
 			case 0:
-				printf("(%.2frpm) margin:%d\n", (float)DENSITY0 / capacity[0], cap_margin[i]);
+				printf("(%.2fRPM) margin:%d\n", (float)DENSITY0 / capacity[0], cap_margin[i]);
 				break;
 
 			case 1:
-				printf("(%.2frpm) margin:%d\n", (float)DENSITY1 / capacity[1], cap_margin[i]);
+				printf("(%.2fRPM) margin:%d\n", (float)DENSITY1 / capacity[1], cap_margin[i]);
 				break;
 
 			case 2:
-				printf("(%.2frpm) margin:%d\n", (float)DENSITY2 / capacity[2], cap_margin[i]);
+				printf("(%.2fRPM) margin:%d\n", (float)DENSITY2 / capacity[2], cap_margin[i]);
 				break;
 
 			case 3:
-				printf("(%.2frpm) margin:%d\n", (float)DENSITY3 / capacity[3], cap_margin[i]);
+				printf("(%.2fRPM) margin:%d\n", (float)DENSITY3 / capacity[3], cap_margin[i]);
 				break;
 		}
 
 		capacity[i] -= capacity_margin + extra_capacity_margin;
 	}
 
-	motor_speed = (float)(((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin))
-							+((float)DENSITY2 / (capacity[2] + capacity_margin + extra_capacity_margin))
-							+((float)DENSITY1 / (capacity[1] + capacity_margin + extra_capacity_margin))
-							+((float)DENSITY0 / (capacity[0] + capacity_margin + extra_capacity_margin)) ) / 4;
+	//motor_speed = (float)(((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin))
+	//						+((float)DENSITY2 / (capacity[2] + capacity_margin + extra_capacity_margin))
+	//						+((float)DENSITY1 / (capacity[1] + capacity_margin + extra_capacity_margin))
+	//						+((float)DENSITY0 / (capacity[0] + capacity_margin + extra_capacity_margin)) ) / 4;
+	motor_speed = (float)((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin));
 
-	printf("Motor speed: ~%.2f RPM.\n", motor_speed);
+	//printf("Motor speed: ~%.2f RPM.\n", motor_speed);
 	printf("Track capacity margin: %d\n", capacity_margin + extra_capacity_margin);
 
 	if( (motor_speed > 320) || (motor_speed < 280))
@@ -456,7 +460,7 @@ void adjust_target(CBM_FILE fd)
 		printf("\n\nERROR!\nDrive speed out of range.\nCheck motor, write-protect, or bad media.\n");
 		exit(0);
 	}
-	printf("----------------------------------\n");
+	//printf("----------------------------------\n");
 }
 
 void
