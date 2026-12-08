@@ -392,11 +392,10 @@ void adjust_target(CBM_FILE fd)
 	int capacity_margin = 0;
 	BYTE track_dens[4] = { 32*2, 27*2, 21*2, 10*2 };
 
-	//printf("Testing track capacity/motor speed\n");
-	//printf("----------------------------------\n");
+	printf("Testing track capacity/motor speed\n");
+	printf("----------------------------------\n");
 
-	//for (i = 0; i <= 3; i++)
-	i=3;
+	for (i = 0; i <= 3; i++)
 	{
 		cap_high[i] = 0;
 		cap_low[i] = 0xffff;
@@ -408,12 +407,22 @@ void adjust_target(CBM_FILE fd)
 
 		set_bitrate(fd, (BYTE)i);
 
-		//printf("%d: ", i);
+		printf("%d: ", i);
 
 		for(j = 0, run_total = 0; j < DENSITY_SAMPLES; j++)
 		{
 			cap[j] = track_capacity(fd);
 			printf("%d ", cap[j]);
+			if(j>0)
+			{
+				printf("(%d<%d<%d) ",cap[j-1]-extra_capacity_margin,cap[j],cap[j-1]+extra_capacity_margin);
+				if((cap[j]>cap[j-1]+extra_capacity_margin)||(cap[j]<cap[j-1]-extra_capacity_margin))
+				{
+					printf("\nSpeed out of capacity range. Could be worn belt or motor.\n");
+					//j=0;
+					//continue;
+				}
+			}
 			run_total += cap[j];
 			if(cap[j] > cap_high[i]) cap_high[i] = cap[j];
 			if(cap[j] < cap_low[i]) cap_low[i] = cap[j];
@@ -446,13 +455,13 @@ void adjust_target(CBM_FILE fd)
 		capacity[i] -= capacity_margin + extra_capacity_margin;
 	}
 
-	//motor_speed = (float)(((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin))
-	//						+((float)DENSITY2 / (capacity[2] + capacity_margin + extra_capacity_margin))
-	//						+((float)DENSITY1 / (capacity[1] + capacity_margin + extra_capacity_margin))
-	//						+((float)DENSITY0 / (capacity[0] + capacity_margin + extra_capacity_margin)) ) / 4;
-	motor_speed = (float)((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin));
+	motor_speed = (float)(((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin))
+							+((float)DENSITY2 / (capacity[2] + capacity_margin + extra_capacity_margin))
+							+((float)DENSITY1 / (capacity[1] + capacity_margin + extra_capacity_margin))
+							+((float)DENSITY0 / (capacity[0] + capacity_margin + extra_capacity_margin)) ) / 4;
 
-	//printf("Motor speed: ~%.2f RPM.\n", motor_speed);
+
+	printf("Motor speed average: ~%.2f RPM.\n", motor_speed);
 	printf("Track capacity margin: %d\n", capacity_margin + extra_capacity_margin);
 
 	if( (motor_speed > 320) || (motor_speed < 280))
@@ -460,7 +469,7 @@ void adjust_target(CBM_FILE fd)
 		printf("\n\nERROR!\nDrive speed out of range.\nCheck motor, write-protect, or bad media.\n");
 		exit(0);
 	}
-	//printf("----------------------------------\n");
+	printf("----------------------------------\n");
 }
 
 void
