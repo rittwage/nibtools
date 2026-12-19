@@ -1298,7 +1298,7 @@ size_t compress_halftrack(int halftrack, BYTE *track_buffer, BYTE density, size_
 		if (length > capacity[density&3])
 		{
 			length = capacity[density&3];
-			if(verbose) printf("[trunc:-%d]", orglen - length);
+			if(verbose) printf("[trunc:%d]", orglen - length);
 		}
 	}
 

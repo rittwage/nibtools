@@ -28,6 +28,13 @@ master_track(CBM_FILE fd, BYTE *track_buffer, BYTE *track_density, int track, si
 	//else
 		memset(rawtrack, fillbyte, sizeof(rawtrack));
 
+	/* short tracks */
+	if(tracklen + leader < capacity[track_density[track]&3])
+	{
+			printf("[pad:%d]", capacity[track_density[track]&3] - tracklen);
+			leader += capacity[track_density[track]&3] - tracklen;
+	}
+
 	/* merge track data */
 	memcpy(rawtrack + leader, track_buffer + (track * NIB_TRACK_LENGTH), tracklen);
 
@@ -36,16 +43,9 @@ master_track(CBM_FILE fd, BYTE *track_buffer, BYTE *track_density, int track, si
 	    (track_buffer[track * NIB_TRACK_LENGTH] == 0xff) &&
 	    (track_buffer[(track * NIB_TRACK_LENGTH) + 1] != 0xff)) || (presync) )
 	{
+		if(verbose) printf("[short presync:%d]",presync);
 		if(presync>=leader) presync=leader-2;
-		if(verbose) printf("[presync:%d]",presync);
-		memset(rawtrack + leader - presync, 0xff, presync+1); // Overwrites first sync byte just in case it's not 0xFF
-	}
-
-	/* handle short tracks */
-	if(tracklen < capacity[track_density[track]&3])
-	{
-			if(verbose) printf("[pad:%d]", capacity[track_density[track]&3] - tracklen);
-			tracklen = capacity[track_density[track]&3];
+		if(presync)	memset(rawtrack + leader - presync, 0xff, presync);
 	}
 
 	/* replace 0x00 bytes by 0x01, as 0x00 indicates end of track */
@@ -124,7 +124,7 @@ master_disk(CBM_FILE fd, BYTE *track_buffer, BYTE *track_density, size_t *track_
 	BYTE verbuf1[NIB_TRACK_LENGTH], verbuf2[NIB_TRACK_LENGTH], verbuf3[NIB_TRACK_LENGTH], align;
 	size_t gcr_match;
 	char errorstring[0x1000];
-	char fillbytesave;
+	BYTE fillbytesave;
 
 	//if(track_inc==1) unformat_disk(fd);
 
@@ -170,9 +170,16 @@ master_disk(CBM_FILE fd, BYTE *track_buffer, BYTE *track_density, size_t *track_
 		/* loop last byte of track data for filler
 		   we do this before processing track in case we get wrong byte */
 		fillbytesave = fillbyte;
+
 		if(fillbyte == 0xfe)
-			fillbyte = track_buffer[(track * NIB_TRACK_LENGTH) + track_length[track] - 1];
-		if(verbose) printf("[fill:$%x]", fillbyte);
+		{
+			if(((track_buffer[(track * NIB_TRACK_LENGTH) + track_length[track] - 1]) & 0x03) == 0x03)
+				fillbyte = 0xff; // this is a presync
+			else
+				fillbyte = track_buffer[(track * NIB_TRACK_LENGTH) + track_length[track] - 1];
+		}
+
+		if(verbose) printf("[fill:$%0.2x/$%0.2x]", fillbyte, track_buffer[(track * NIB_TRACK_LENGTH) + track_length[track] - 1]);
 
 		if((increase_sync)&&(track_length[track])&&(!(track_density[track]&BM_NO_SYNC))&&(!(track_density[track]&BM_FF_TRACK)))
 		{
@@ -452,7 +459,7 @@ void adjust_target(CBM_FILE fd)
 				break;
 		}
 
-		capacity[i] -= capacity_margin + extra_capacity_margin;
+		capacity[i] -= (capacity_margin + extra_capacity_margin);
 	}
 
 	motor_speed = (float)(((float)DENSITY3 / (capacity[3] + capacity_margin + extra_capacity_margin))
